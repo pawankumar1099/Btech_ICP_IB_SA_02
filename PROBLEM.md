@@ -37,6 +37,7 @@
 11. [Business Rules, Formulas & Edge Cases](#11-business-rules-formulas--edge-cases)
 12. [UI / UX & Design System](#12-ui--ux--design-system)
 13. [Authentication & Security](#13-authentication--security)
+14. [Tech Stack, Suggested Folder Structure & Env Config](#14-tech-stack-suggested-folder-structure--env-config)
 
 ---
 
@@ -423,5 +424,50 @@ moveAcc = 103.1668 * exp(-0.04354 * (winBefore - winAfter)) - 3.1669   // clamp 
 - Never leak hidden information (e.g., internal flags) in `game:state`.
 - Chat text is escaped; profanity filter applied; mute option available.
 - `helmet`, CORS locked to frontend origin, `express-rate-limit` on `/auth/*`.
+
+---
+
+## 14. Tech Stack, Suggested Folder Structure & Env Config
+
+### Tech Stack & Libraries
+
+| Layer | Required | Recommended Libraries |
+| :--- | :--- | :--- |
+| **Frontend** | React (Vite) or Next.js | `react-chessboard` or `chessground`, `chess.js`, Zustand/Redux, Tailwind, Recharts (eval graph), `howler` (sounds) |
+| **Engine** | Stockfish | `stockfish` npm (WASM) in a Web Worker; optionally a server worker pool for analysis |
+| **Backend** | Node.js + Express + Socket.io | `chess.js` (server validation), Mongoose, `zod`, socket.io rate limiter |
+| **Realtime scale** | — | Redis adapter for Socket.io (`P2`, multiple instances) |
+| **AI coach** | Any LLM API | Gemini / OpenAI / Groq / Claude |
+| **Deploy** | — | Render/Railway (sockets need a long-running server — not serverless), Vercel/Netlify frontend, MongoDB Atlas |
+
+### Suggested Repository Layout
+
+```text
+chess-arena/
+├─ client/src/
+│  ├─ components/    board/, clock/, movelist/, review/ (EvalBar, EvalGraph)
+│  ├─ workers/       stockfish.worker.js
+│  ├─ pages/         Lobby, Game, PlayAI, Review, Profile, Admin
+│  └─ socket.js
+└─ server/src/
+   ├─ models/        User, Game, Analysis, RatingHistory, Report
+   ├─ realtime/      index.js (io + auth), game.handlers.js, queue.handlers.js
+   ├─ services/      game.service.js (applyMove, end detection), clock.service.js,
+   │                 matchmaking.service.js, rating.service.js, coach.service.js
+   ├─ routes/ controllers/ middlewares/ validators/
+   └─ scripts/seed.js
+```
+
+### `server/.env.example`
+
+```env
+PORT=5000
+MONGO_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/chess
+JWT_SECRET=change_me
+CLIENT_URL=http://localhost:5173
+AI_API_KEY=
+ELO_K=32
+ABORT_WINDOW_MS=20000
+```
 
 ---
