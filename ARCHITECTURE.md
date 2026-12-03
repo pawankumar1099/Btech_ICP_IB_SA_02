@@ -104,3 +104,40 @@ The static frontend is served from `path.resolve()/frontend/dist`; this assumes 
 ### Actual layering
 
 The backend follows a lightweight route → controller → Mongoose model structure, with auth middleware applied at route declarations. There is no separate service or repository layer. The frontend is organized around route screens, reusable feature components, hooks for operations, Zustand stores for state, and utility modules. HTTP and Socket.IO are separate communication channels but share the same server process on the backend.
+
+## 4. Frontend architecture
+
+### Feature areas
+
+- **Authentication and identity:** login/signup pages, cookie-backed session check, logout, protected/public routes.
+- **Game selection and navigation:** home, game menu, matchmaking, lobby, invite flow, and active-game banner.
+- **Chess gameplay:** board and piece UI, move selection, legality checks, castling/promotion/check/checkmate handling, move history, player info, controls, and game result UI.
+- **Social play:** user search, friend requests, friend list, online presence, direct game requests/challenges, and notifications.
+- **In-game communication:** room chat UI and persisted game messages.
+- **Player profile and analytics:** profile, leaderboard, game history, charts, and admin analytics.
+- **Preferences:** board theme, piece type, and sound settings.
+
+### Client state
+
+The client uses Zustand. Key stores include:
+
+| Store | State area |
+|---|---|
+| `authStore.js` | Auth user, auth status, loading, `/api/auth/me` check |
+| `chessStore.js` | Board, turn, move validation/state, notation, history, promotion, result, chess socket |
+| `socketStore.js` | Socket, room, player color, live game listeners |
+| `gameStore.js`, `gameDataStore.js`, `resultStore.js` | Game metadata, participants, result and matchmaking outcomes |
+| `useFriendStore.js`, `notificationStore.js`, `onlineStore.js` | Friends, requests, notifications, online IDs |
+| `messageStore.js` | Current chat messages |
+| `settingStore.js` | User board, pieces, and sound preferences |
+| Other stores | Search, toast, theme, responsive state, turn, admin, and related UI state |
+
+`SocketProvider` creates a client connection when `authStore.authUser` exists, passes the user ID in the handshake query, and stores the socket in the socket/chess stores. The auth check uses `GET /api/auth/me`; login and signup set the in-memory auth store from API responses.
+
+### Chess state and persistence
+
+Chess move rules and board state are implemented on the frontend (`utils/chessLogic.js`, `store/chessStore.js`), not delegated to a server-side chess engine. The client transmits move data/FEN/notation through Socket.IO to the opponent. Game state is also cached in browser `localStorage` for reload recovery. The backend has `GameStatus` persistence and endpoints for save/load/reconnect; the active multiplayer page reads board, turn, room, color, history, and notation from local storage and re-joins the room.
+
+### API and event integration
+
+Feature hooks (for example `useFriend`, `useRequest`, `useMessage`, `useGame`, and `useMatchmaking`) make HTTP requests and update stores. Components subscribe to Socket.IO events through `SocketProvider` or feature-specific listeners. Some social/game request workflows exist both under `/api/friends` and `/api/users`, and notification-oriented alternatives exist under `/api/notifications`.
