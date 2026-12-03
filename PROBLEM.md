@@ -27,6 +27,7 @@
 1. [Problem Overview & Objectives](#1-problem-overview--objectives)
 2. [Exam Rules & Production-Grade Standards](#2-exam-rules--production-grade-standards)
 3. [Key Concepts & Glossary](#3-key-concepts--glossary)
+4. [User Roles & Permission Matrix](#4-user-roles--permission-matrix)
 
 ---
 
@@ -111,5 +112,30 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | **Move classification** | `Best` / `Excellent` / `Good` / `Inaccuracy` / `Mistake` / `Blunder`, based on eval loss. |
 | **Accuracy %** | Single metric measuring how close a player's moves were to the engine's best moves. |
 | **Abort / Resign / Draw offer** | **Abort:** no moves yet (or before move 2), unrated. **Resign:** immediate loss. **Draw offer:** opponent may accept. |
+
+---
+
+## 4. User Roles & Permission Matrix
+
+### Roles
+- **Player (registered user):** Plays rated/casual games vs humans, plays vs AI, views own history/stats, runs Game Review, chats in game, adds friends/sends challenges, reports players.
+- **Spectator (anyone with a live game link):** Watches live games (read-only), sees clocks and moves, cannot chat with players.
+- **Admin:** Views live games and platform KPIs/stats, bans/flags accounts, reviews cheat reports, voids games (reverting ratings).
+
+### Permission Matrix
+
+| Action | Admin | Player | Spectator |
+| :--- | :---: | :---: | :---: |
+| Join matchmaking / challenge a friend | — | ✓ | — |
+| Play vs AI | — | ✓ | — |
+| Make a move in a game | — | Own game, own turn | — |
+| Resign / offer draw / abort | — | Own game | — |
+| In-game chat | — | Own game | — |
+| Watch live game | ✓ | ✓ | ✓ |
+| Game Review + AI coach | ✓ | Any finished game | — |
+| Report a player | — | ✓ | — |
+| Ban user / void game | ✓ | — | — |
+
+> **Rule — Server-side enforcement:** A move event from a socket that is not the player whose turn it is, or for a game that has ended, is rejected with an error event (`game:error`) — never applied. Ratings are only changed by the server.
 
 ---
