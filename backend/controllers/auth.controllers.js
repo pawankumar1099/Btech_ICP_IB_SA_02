@@ -74,3 +74,30 @@ export const signup = async (req, res) => {
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+export const login = async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required' });
+    }
+
+    const user = await User.findOne({
+      $or: [{ username: username.trim() }, { email: username.trim().toLowerCase() }],
+    });
+    if (!user) {
+      return res.status(400).json({ error: 'Invalid username or password' });
+    }
+
+    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+    if (!isPasswordCorrect) {
+      return res.status(400).json({ error: 'Invalid username or password' });
+    }
+
+    generateTokenAndSetCookie(user._id, res);
+    return res.status(200).json(sanitizeUser(user));
+  } catch (error) {
+    console.error('Login error:', error.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
