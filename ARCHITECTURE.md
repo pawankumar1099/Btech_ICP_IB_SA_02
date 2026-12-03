@@ -233,3 +233,23 @@ The route file declares `GET /game/check` twice. User, game, notification, and s
 |---|---|---|
 | GET | `/:roomId` | Fetch persisted room messages |
 | POST | `/message/send/` | Persist a message in a room |
+
+## 6. Realtime architecture
+
+[`backend/socket/socket.js`](backend/socket/socket.js) creates an Express app, HTTP server, and Socket.IO server. It maintains in-memory `userSocketMap`, `userIdMap`, `gameRooms`, and `matchmakingQueue` state. This state exists only in the running process; it is separate from MongoDB documents.
+
+### Event groups
+
+| Capability | Client-to-server events | Server-to-client events / behavior |
+|---|---|---|
+| Presence | Connection includes `userId` query | `online_users` broadcast |
+| Direct room join | `joinGame`, `joinGameOnReload` | `assignColor`, `startGame` |
+| Random matchmaking | `joinQueue` | `matchFound`, `startRandomGame` |
+| Chess moves | `movePiece`, `pawnPromotion`, `isCheckmated` | `updateBoard`, `updateBoardOnPawnPromotion`, `checkmate` |
+| Game outcome | `resign`, `drawRequest`, `drawAccepted`, `gameOver` | `resigned`, `newDrawRequest`, `drawResult` |
+| Friend actions | `send-friend-request`, `accept-friend-request`, `decline-friend-request`, `remove-friend` | `new-friend-request`, `hasAcceptRequest`, `decline-request`, `removedByfriend` |
+| Game invitations | `game-request`, `challenge-player`, `accept-game-request`, `readyStatus` | `hasGameRequest`, `has-new-challenge`, `hasAccepted`, `statusChange` |
+| Chat | `hasSendMessage` | `newMessage` to other room members |
+| Reload signal | `reload` | `reloaded` broadcast |
+
+Socket events relay game moves and message notifications; message contents are persisted separately through the HTTP chat API. Matchmaking and room membership are implemented in process memory, and disconnect handling removes a user's socket and room membership.
