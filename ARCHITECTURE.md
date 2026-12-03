@@ -330,3 +330,61 @@ These are source observations that affect how the current architecture should be
 6. **Route duplication:** `GET /api/users/game/check` is declared twice in `user.routes.js`.
 7. **Backend package metadata:** The backend has no package manifest or lockfile in the repository root/backend directory, so backend installation and runtime versions are not reproducible from this repository alone.
 8. **Operational scope:** No deployment manifests or backend-specific test runner/configuration were present in the inspected source inventory. Frontend scripts provide build and lint commands; `src/test/` contains two JSX test/demo components rather than a configured test script.
+
+## 10. Typical user and game flows
+
+### Authentication
+
+```text
+Login/signup form
+  -> POST /api/auth/login or /api/auth/signup
+  -> backend validates credentials/input and writes JWT cookie
+  -> frontend sets Zustand auth state
+  -> RootLayout reconnects Socket.IO with userId
+```
+
+On page load, `RootLayout` calls `authStore.checkAuth()` when the client has no authenticated user. The backend verifies the cookie, loads the user, and returns the user document without the password field.
+
+### Friend request and challenge
+
+```text
+Client hook
+  -> authenticated HTTP request creates request/notification
+  -> client emits Socket.IO event for immediate recipient update
+  -> recipient SocketProvider receives event and updates toast/request state
+  -> accept/decline endpoint changes persistence
+```
+
+### Multiplayer game
+
+```text
+Matchmaking or invitation
+  -> Socket.IO room / match assignment and player color
+  -> client chess store applies a locally validated move
+  -> movePiece event relays move/FEN/notation to other room member
+  -> client maintains board and localStorage recovery state
+  -> completed-game HTTP save updates player statistics and Games history
+```
+
+### In-game chat
+
+```text
+GET /api/game/messages/:roomId
+  -> load persisted room chat
+POST /api/game/messages/message/send
+  -> persist GameMessage
+  -> hasSendMessage event
+  -> newMessage event to the other room member
+```
+
+## 11. Where to start reading
+
+| If you need to understand… | Start here |
+|---|---|
+| App startup and active routes | [`frontend/src/main.jsx`](frontend/src/main.jsx), [`frontend/src/Router.jsx`](frontend/src/Router.jsx), [`frontend/src/components/RootLayout.jsx`](frontend/src/components/RootLayout.jsx) |
+| Backend wiring and endpoint mounting | [`backend/server.js`](backend/server.js), [`backend/routes/`](backend/routes/) |
+| Authentication | [`backend/controllers/auth.controllers.js`](backend/controllers/auth.controllers.js), [`backend/middleware/protectedRoute.js`](backend/middleware/protectedRoute.js), [`frontend/src/store/authStore.js`](frontend/src/store/authStore.js) |
+| Live game protocol | [`backend/socket/socket.js`](backend/socket/socket.js), [`frontend/src/store/chessStore.js`](frontend/src/store/chessStore.js), [`frontend/src/pages/MultiplayerGame1.jsx`](frontend/src/pages/MultiplayerGame1.jsx) |
+| Friends and notifications | [`backend/controllers/friend.controllers.js`](backend/controllers/friend.controllers.js), [`backend/controllers/notification.controllers.js`](backend/controllers/notification.controllers.js), [`frontend/src/hooks/useRequest.js`](frontend/src/hooks/useRequest.js) |
+| Persistence/schema | [`backend/models/`](backend/models/), [`backend/controllers/user.controllers.js`](backend/controllers/user.controllers.js) |
+| Build and frontend tooling | [`frontend/package.json`](frontend/package.json), [`frontend/vite.config.js`](frontend/vite.config.js) |
