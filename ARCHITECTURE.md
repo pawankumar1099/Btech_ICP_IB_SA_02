@@ -193,3 +193,26 @@ All listed routes are mounted in `backend/server.js`. Unless otherwise noted, ro
 | GET | `/admin` | Check admin status (username-based) |
 
 The route file declares `GET /game/check` twice. User, game, notification, and social responsibilities are grouped here alongside their other dedicated route groups.
+
+### Friends — `/api/friends`
+
+| Method | Path | Purpose |
+|---|---|---|
+| DELETE | `/remove/:id` | Remove friendship |
+| POST | `/request/:id` | Send friend request |
+| POST | `/accept/:id` | Accept friend request |
+| POST | `/decline/:id` | Decline friend request |
+
+### Notifications — `/api/notifications`
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/requests` | Fetch unread friend requests and challenges |
+| DELETE | `/markAsRead/:id` | Mark/delete one notification/request |
+| DELETE | `/markAsRead` | Mark all relevant notifications read |
+| POST | `/send/friend-request/:id` | Send friend request via notification model |
+| POST | `/send/accept-request/:id` | Accept friend request via notification model |
+| POST | `/send/deny-request/:id` | Decline friend request via notification model |
+| POST | `/game/send/:id` | Send game request |
+| POST | `/game/accept/:id` | Accept game request |
+| POST | `/game/decline/:id` | Decline game request |
