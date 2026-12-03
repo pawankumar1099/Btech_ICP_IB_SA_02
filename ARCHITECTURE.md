@@ -253,3 +253,29 @@ The route file declares `GET /game/check` twice. User, game, notification, and s
 | Reload signal | `reload` | `reloaded` broadcast |
 
 Socket events relay game moves and message notifications; message contents are persisted separately through the HTTP chat API. Matchmaking and room membership are implemented in process memory, and disconnect handling removes a user's socket and room membership.
+
+## 7. Data model
+
+MongoDB connectivity is established by [`backend/db/connectDb.js`](backend/db/connectDb.js) using `MONGODB_URL`. Mongoose model definitions are in `backend/models/`. References below are `ObjectId` references where the schema declares `ref`; there are no SQL-style foreign keys or transaction boundaries declared in the inspected code.
+
+| Model / collection model name | Main fields and relationships |
+|---|---|
+| `User` | `username`, `email`, password hash, `profileImg`, `gender`, `elo` (default 400), rapid win/loss/draw counters, and `friends[]` referencing `User`; timestamps enabled |
+| `Games` (`game.model.js`) | Completed game record: white/black users, `won`, board, turn, moves, room ID, notation, max time, before/after ratings, usernames, and result type (`checkmate`, `resign`, `draw`, `timeout`); timestamps enabled |
+| `ChessGame` | Participants (`players.white/black`), current FEN, status, move history with move/FEN/analytics metadata, final analytics, and required `ranked` flag; timestamps and player index |
+| `FriendRequest` | `from`/`to` User refs, type (`send`, `accept`, `decline`, `remove`), `isRead`, timestamps |
+| `Notification` | `from`/`to` User refs, optional `gameId`, message, type for friend/game request lifecycle, `isRead`, timestamps |
+| `Challenge` | Host/guest User refs and embedded host/guest display objects, status lifecycle, guest-ready flag, time-control/color/mode config, expiry, read flag, timestamps |
+| `GameMessage` | Room ID, sender User ref, message content and type (`text` or `image`), timestamps |
+| `GameMode` | White/black User refs, board, turn, notation by participant, player color, room ID |
+| `GameStatus` | White/black User refs, board, turn, notation, player color, room ID, timestamps; used for saving/reloading state |
+| `Settings` | User ref, sound, board color name and tile colors, piece type |
+
+### Relationships and persistence behavior
+
+- Users link to friends through a self-referencing `friends` array.
+- Requests, notifications, game messages, challenges, game history, game state, and settings link to users through Mongoose references.
+- Settings are created for a user at signup, keyed by `userId`; the schema does not declare this field unique.
+- Completed-game persistence updates both users' Elo/rapid statistics and creates a `Games` record in `saveGameDetails`.
+- Live board and turn state can be saved as `GameStatus`; `GameMode` and `ChessGame` also describe game-state/history concepts.
+- No explicit multi-document MongoDB transaction/session usage is present in the inspected controllers.
