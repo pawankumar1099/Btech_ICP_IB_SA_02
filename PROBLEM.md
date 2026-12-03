@@ -28,6 +28,7 @@
 2. [Exam Rules & Production-Grade Standards](#2-exam-rules--production-grade-standards)
 3. [Key Concepts & Glossary](#3-key-concepts--glossary)
 4. [User Roles & Permission Matrix](#4-user-roles--permission-matrix)
+5. [End-to-End Walkthrough (Demo Scenario)](#5-end-to-end-walkthrough-demo-scenario)
 
 ---
 
@@ -137,5 +138,29 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | Ban user / void game | ✓ | — | — |
 
 > **Rule — Server-side enforcement:** A move event from a socket that is not the player whose turn it is, or for a game that has ended, is rejected with an error event (`game:error`) — never applied. Ratings are only changed by the server.
+
+---
+
+## 5. End-to-End Walkthrough (Demo Scenario)
+
+*(Follow this exact story when recording the 3–5 min demo video.)*
+
+1. **Matchmaking:** Riya (`1200`) and Kabir (`1260`) both click **Play → Blitz 3+2**. They are matched within `3 s` (rating gap `60 ≤ 100`).
+2. **Game Start:** Server creates the game, assigns colours randomly (Riya = White), and starts Riya's clock only after her first move (abort window `20 s`).
+3. **Authoritative Moves:** Each move, client sends `{ gameId, uci, clientTs }` → server validates with `chess.js`, deducts elapsed time, adds increment, and broadcasts new FEN + clocks.
+4. **Disconnect & Reconnect:** At move 18, Kabir's Wi-Fi drops. His clock keeps running on the server. He reconnects `8 s` later and the board, clocks, and move list are restored exactly.
+5. **Game End & Elo:** Kabir blunders his queen and resigns at move 27. Result `1-0`. With Elo (`K = 32`): Riya `+19 → 1219`, Kabir `-19 → 1241`.
+6. **Game Review:** Riya opens Game Review: sees eval graph, accuracy (`Riya 81.4%`, `Kabir 63.2%`), every move classified, and move 22 marked **Blunder (-5.8)**.
+7. **AI Coach:** She clicks **"Explain"** on move 22 → AI coach explains why `Qd4??` loses the queen and what `Rd1` would have done, using the engine's best line (PV).
+8. **Play vs AI:** Riya then plays the AI at **Level 4**, loses, and her **"vs AI"** record updates separately (AI games are unrated).
+
+### Worked Elo Check (Evaluators Will Verify One Game by Hand)
+
+| Item | Calculation / Value |
+| :--- | :--- |
+| **Expected score (Riya)** | `1 / (1 + 10^((1260 − 1200) / 400)) = 0.4145` |
+| **Riya new rating** | `1200 + 32 × (1 − 0.4145) = 1218.7 → 1219` |
+| **Kabir new rating** | `1260 + 32 × (0 − 0.5855) = 1241.3 → 1241` |
+| **Check** | Rating changes are symmetric (`±18.7`, stored as `+19` / `-19`); store exact deltas on the game document and show them on the result screen. |
 
 ---
