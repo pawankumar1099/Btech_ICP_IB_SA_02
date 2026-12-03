@@ -279,3 +279,41 @@ MongoDB connectivity is established by [`backend/db/connectDb.js`](backend/db/co
 - Completed-game persistence updates both users' Elo/rapid statistics and creates a `Games` record in `saveGameDetails`.
 - Live board and turn state can be saved as `GameStatus`; `GameMode` and `ChessGame` also describe game-state/history concepts.
 - No explicit multi-document MongoDB transaction/session usage is present in the inspected controllers.
+
+## 8. Configuration and dependencies
+
+### Frontend
+
+[`frontend/package.json`](frontend/package.json) defines:
+
+- Scripts: `dev` (Vite), `build` (Vite build), `lint` (ESLint), `preview` (Vite preview).
+- Runtime: React `^18.3.1`, React DOM `^18.3.1`, React Router DOM `^7.2.0`, Vite `^6.0.5`, Socket.IO client `^4.8.1`, Zustand `^5.0.3`, Axios `^1.8.2`.
+- UI and supporting libraries include Radix UI packages, Tailwind CSS `^3.4.17`, `tailwindcss-animate`, `lucide-react`, `react-icons`, `react-hot-toast`, Framer Motion, Chart.js / react-chartjs-2, React DnD, and `xlsx`.
+- Development tooling includes ESLint `^9.17.0`, the Vite React plugin, PostCSS, Autoprefixer, and React ESLint plugins.
+
+Relevant configuration:
+
+| File | Role |
+|---|---|
+| `frontend/vite.config.js` | React plugin, `@` alias to `src`, dev port 3000, `/api` proxy to port 8000 |
+| `frontend/tailwind.config.js` | Tailwind content paths, class-based dark mode, theme tokens, animation plugin |
+| `frontend/postcss.config.js` | PostCSS build configuration |
+| `frontend/eslint.config.js` | ESLint flat config for JS/JSX, React, hooks, and refresh |
+| `frontend/jsconfig.json` | Editor/module alias mapping for `@/*` |
+| `frontend/components.json` | shadcn/ui generator style, aliases, Tailwind/CSS paths, Lucide icon config |
+| `frontend/index.html` | Browser document title and app mount/script |
+
+### Backend and environment
+
+The backend source imports Express, Socket.IO, Mongoose, dotenv, cookie-parser, cors, bcryptjs, and jsonwebtoken. No backend `package.json`, lockfile, engine declaration, or explicit version pins were found, so exact backend dependency versions and Node runtime requirements cannot be established from the repository.
+
+Backend environment variables referenced in source:
+
+| Variable | Use |
+|---|---|
+| `PORT` | HTTP/Socket.IO server port; default `9000` |
+| `MONGODB_URL` | Mongoose connection URI |
+| `JWT_SECRET` | Sign and verify authentication tokens |
+| `NODE_ENV` | Controls JWT cookie `secure` setting |
+
+`frontend/.env` and root `.env` are ignored by Git via `.gitignore`; no values are documented here. The Vite config calls `dotenv.config()` but has no explicit environment variable controlling the API proxy or Socket.IO URL.
