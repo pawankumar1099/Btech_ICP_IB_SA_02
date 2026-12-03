@@ -38,6 +38,7 @@
 12. [UI / UX & Design System](#12-ui--ux--design-system)
 13. [Authentication & Security](#13-authentication--security)
 14. [Tech Stack, Suggested Folder Structure & Env Config](#14-tech-stack-suggested-folder-structure--env-config)
+15. [Team Division, Milestones & Vibe Coding Playbook](#15-team-division-milestones--vibe-coding-playbook)
 
 ---
 
@@ -469,5 +470,38 @@ AI_API_KEY=
 ELO_K=32
 ABORT_WINDOW_MS=20000
 ```
+
+---
+
+## 15. Team Division, Milestones & Vibe Coding Playbook
+
+### Suggested Role Ownership
+
+| Role in Team | Owns |
+| :--- | :--- |
+| **Realtime lead** | Socket auth, game handlers, per-game lock, clocks, reconnection, spectating |
+| **Game logic** | Matchmaking, end-condition detection, Elo + transactions, AI game saving |
+| **Frontend lead** | Board UX, clocks, game room, lobby, sounds, mobile layout |
+| **Analysis / AI** | Stockfish worker, review page, classification + accuracy, AI coach |
+| **Everyone** | Edge cases, seed games, `README.md`, demo video |
+
+### Milestones
+
+| Phase | Time Share | Done When… |
+| :--- | :---: | :--- |
+| **0. Plan** | ~5% | `SPEC.md`, event list agreed |
+| **1. Foundation** | ~15% | Auth, socket auth, board renders, `chess.js` on both sides |
+| **2. Core game** | ~35% | Matchmaking → validated moves → server clocks → game end → ratings |
+| **3. AI & review** | ~20% | Play vs AI, analysis worker, review page |
+| **4. Polish** | ~15% | Reconnect, spectate, coach, profile charts |
+| **5. Ship** | ~10% | Deploy, `README.md`, video |
+
+### Vibe Coding Playbook
+1. **Plan before you prompt:** Put schemas, APIs, and pages into `SPEC.md` so every AI session shares the same context.
+2. **Scaffold first, features second:** Empty frontend + empty backend + MongoDB connected and deployed before adding features.
+3. **One feature per prompt:** Schema → route → UI. Avoid giant "build the whole app" prompts.
+4. **Give context:** Attach relevant files and `SPEC.md`, specifying stack, conventions, and folder layout.
+5. **Review every diff:** Read, run, and test unhappy paths (wrong password, empty form, wrong role, network drop).
+6. **Commit after every working step.**
 
 ---
