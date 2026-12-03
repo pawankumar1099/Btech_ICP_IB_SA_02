@@ -388,3 +388,62 @@ POST /api/game/messages/message/send
 | Friends and notifications | [`backend/controllers/friend.controllers.js`](backend/controllers/friend.controllers.js), [`backend/controllers/notification.controllers.js`](backend/controllers/notification.controllers.js), [`frontend/src/hooks/useRequest.js`](frontend/src/hooks/useRequest.js) |
 | Persistence/schema | [`backend/models/`](backend/models/), [`backend/controllers/user.controllers.js`](backend/controllers/user.controllers.js) |
 | Build and frontend tooling | [`frontend/package.json`](frontend/package.json), [`frontend/vite.config.js`](frontend/vite.config.js) |
+
+## 12. From-scratch reconstruction brief
+
+### Product identity and goal
+
+Rebuild **ChessNerds**, a browser-based chess social and multiplayer product. A visitor can explore the landing page, register or sign in, then use an authenticated game menu to enter random matchmaking or invite/search for friends. The product also includes a player profile/history, Elo leaderboard, settings, and in-game chess/chat surfaces.
+
+The application is a responsive web SPA backed by a JSON HTTP API, a realtime Socket.IO channel, and MongoDB. It is not a chess tutorial, a static mockup, a mobile-native app, or a single-player-only board demo.
+
+### Fidelity rules for the implementation agent
+
+1. Reproduce the active route tree and interactions in Sections 3–10. Do not copy the inactive `App.jsx` route tree as the application entry point.
+2. Use the existing visual resources when they are available in the source workspace. Important assets include `frontend/src/assets/s1.png` (landing hero), `chess.png` (menu illustration), the piece/theme folders under `assets/`, and sound files under `sounds/`. Do not replace supplied chess artwork with unrelated stock images.
+3. Keep the product's visual language: dark charcoal/brown surfaces, muted gray text, thin warm-gray borders, green chess/action accents, and compact card-like layouts. The active gameplay palette includes page `#161512`, panel `#262421`, secondary panel `#211f1c`, border `#312e2b`/`#3d3a35`, and primary green `#81b64c`; board colors are user-selectable.
+4. Preserve responsive differences: landing navigation collapses to a hamburger on small screens; the invite sidebar/list adjusts at narrow widths; the chess screen changes from a board-plus-sidebar layout on desktop to vertically arranged content with fixed bottom controls on mobile.
+5. Rebuild behavior, not just appearance. Buttons must invoke their described navigation, HTTP request, state update, or socket event. Include loading, empty, error, and confirmation states when they exist in the source behavior.
+6. Preserve the existing request paths, event names, payload meaning, and MongoDB entity fields in the data/API sections. Do not silently rename fields or combine distinct existing persistence models.
+7. Keep authentication based on the `jwtToken` HTTP-only cookie and hydrate auth state through `GET /api/auth/me`. Never put passwords or JWT secrets in browser storage.
+8. Use one consistent API/socket base URL supplied by environment configuration. The source has a mismatch (Vite and client socket target port 8000, backend defaults to 9000); do not reproduce the mismatch as an accidental deployment failure. Document the selected local defaults.
+9. Do not invent unfinished semantics. The source has empty game route handlers, placeholder/static UI content, and multiple overlapping request implementations. See Section 14 and make any necessary build choice explicit.
+10. Build and verify incrementally. A faithful rebuild is not complete until the acceptance checklist in Section 15 passes.
+
+### Page-by-page reconstruction requirements
+
+| Route | Required visible structure and behavior |
+|---|---|
+| `/` | Shared top navigation with ChessNerds identity, home/profile/leaderboard links, responsive menu, and user/login affordance; full-width hero using the supplied `s1.png` with dark overlay, prominent chess-platform headline, descriptive copy, and “Get Started” action to `/login`; footer with developer/about links, social links, and copyright line. |
+| `/login` | Centered dark card on the charcoal page, “Welcome Back” heading and helper text, username/password fields, password visibility toggle, link to signup, submit button with busy spinner, validation and API error feedback. Authenticated users should be sent to `/menu`. |
+| `/signup` | Matching dark auth card with rook mark, username, gender selection (male/female/other), email, password with visibility toggle, link back to login, submit/busy states, and server validation feedback. Successful signup authenticates the user and navigates to `/menu`. |
+| `/menu` | Full viewport dark game menu. Top-left controls expose profile, logout confirmation, and admin dashboard only when authorized. Hamburger reveals leaderboard/settings links. Main centered panel says “Ready to Play?”, with “Play Now” to `/game/matchmaking` and “Invite Friends” to `/friends/invite`; supplied chess illustration appears beside the panel at desktop widths. |
+| `/game/matchmaking` | Dark centered matchmaking card with user avatar/Elo, opponent placeholder, VS indicator, changing search status, five-minute countdown, and Start action. Start joins the Socket.IO queue; matching receives room/color/opponent and proceeds toward the game. Existing source has a separate `startRandomGame` redirect to `/test`; make actual desired transition an explicit implementation decision rather than guessing. |
+| `/friends/invite` | Dark full-screen social workspace with collapsible/responsive sidebar, top menu/search, list of user cards showing avatar, username and Elo, add/remove-friend action, inbox affordance/modal, request/challenge notifications, and online indicators where available. Search results replace the normal user list. Actions persist through authenticated APIs and notify recipients in realtime. |
+| `/game/lobby` | Dark centered lobby card with two player avatar/status areas separated by VS, host-controlled-looking settings area, rated/casual choice, board/piece customization action, ready/start action, exit confirmation, and settings modal. The source time-control control is disabled and labeled “UNDER DEVELOPMENT”; do not present it as working. |
+| `/game/multiplayer` | Responsive two-column desktop game surface: chessboard/player panels plus right sidebar tabs for moves/chat and bottom controls. On narrow screens, stack board and sidebar and keep controls reachable at the viewport bottom. Restore board, turn, room, color, history and notations from saved browser state when present; reconnect to the Socket.IO room. |
+| `/profile` | Split layout with profile/sidebar navigation and main “Games” section. Fetch profile and recent history; show empty state when no games exist; otherwise render game cards with date, user Elo, and rating change. |
+| `/leaderboard` | Back navigation, centered “Leaderboard” heading, ranked username/Elo table, medal treatment for the first three rows, highlight the current user, and a card with the user's current rank/Elo. Fetch from `/api/users/leaderboard`. |
+| `/test` | Existing route points to an AddFriend/test screen and is used by some source matchmaking/game-start handlers. Keep it only if reproducing observed source navigation; it is not the normal intended destination for an active chess game. |
+| `*` | Branded not-found screen with a clear way to return to the home or menu route. |
+
+### Gameplay surface details
+
+- Render an 8×8 alternating-color board with coordinate labels, the standard initial piece arrangement, and the player's perspective; black-player perspective reverses board rows.
+- Render pieces from the selected piece set. Support click-to-select and drag-and-drop moves. Highlight selected legal destinations, indicate capture destinations, and update highlights on hover/drop.
+- Keep current turn, player color, captures, notation, and move history synchronized in client state. Reject a move if it is not the local player's turn or fails the chess legality checks.
+- Support move navigation to first, previous, next, and latest position using stored FEN/history; disable navigation controls at the history boundaries.
+- Include promotion selection, check/checkmate/result states, draw request/accept actions, resign action, and game-end cleanup where those flows are wired in the source.
+- Relay moves to the opponent with room, move coordinates/piece, resulting FEN, and notation; do not rely on HTTP polling for live board updates.
+- The source implements chess rules in frontend utilities. Rebuilding the rules must account for normal pawn, rook, knight, bishop, queen, king movement, path blocking, check safety, castling rights, promotion, and check/checkmate as supported by those utilities. Confirm whether edge rules such as en passant are implemented before claiming complete FIDE-rule coverage.
+- Persist chat messages over HTTP and use Socket.IO only to notify the other participant that a new persisted message is available. The visible current `ChatTab` contains hardcoded sample conversation data; a complete functional clone should connect it to the existing message API/store instead of treating those samples as real messages.
+
+### Visual system to reproduce
+
+- **Global style:** full-bleed viewport sections, dark chess-site aesthetic, rounded panels, subtle borders/shadows, and restrained transition/hover feedback.
+- **Primary colors:** page background `#161512`; panel `#262421`; secondary panel `#211f1c`; green action/highlight `#81b64c`; warm gray borders `#312e2b`/`#3d3a35`; body text generally `#bababa` to white.
+- **Auth cards:** narrow centered card, secondary surface, thin border, clear labels and inputs, green accent, centered headline and alternate-auth link.
+- **Game board:** square responsive board, eight columns, board themes persisted per user; avoid fixed desktop-only sizing.
+- **Typography:** bold uppercase micro-labels for game controls/settings, clear large page headings, muted helper copy.
+- **Feedback:** use toast-style success/error notifications for asynchronous actions, spinners while submitting/loading, and confirmation dialogs for logout or leaving a game.
+- **Accessibility:** semantic buttons/forms, labels associated with inputs, keyboard-operable controls and dialogs, visible focus states, and meaningful alt text for avatars/assets.
