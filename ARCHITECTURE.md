@@ -64,3 +64,43 @@ The counts below were computed from the current workspace tree. Frontend counts 
 | `src/` root | 6 | App/router entry modules and global styles |
 
 Notable component subdirectories are `components/chess`, `components/MutiplayerGame`, `components/InvitePage`, `components/landingPage`, `components/lobby`, `components/profile`, `components/dashboard`, and `components/ui`.
+
+## 3. Runtime and entry-point wiring
+
+### Frontend startup and routes
+
+1. [`frontend/index.html`](frontend/index.html) provides `#root` and loads `/src/main.jsx`.
+2. [`frontend/src/main.jsx`](frontend/src/main.jsx) mounts React, wraps the router in React DnD's `DndProvider`, and renders a `react-hot-toast` toaster.
+3. `main.jsx` imports the browser router from [`frontend/src/Router.jsx`](frontend/src/Router.jsx); this is the active route tree.
+4. [`frontend/src/components/RootLayout.jsx`](frontend/src/components/RootLayout.jsx) is the active root route layout. It checks auth, mounts `SocketProvider`, and renders the selected child route.
+5. [`frontend/src/components/PrivateRoute.jsx`](frontend/src/components/PrivateRoute.jsx) and `PublicRoute.jsx` gate route groups based on the Zustand auth store.
+
+The active route tree includes:
+
+| Route | Screen / access |
+|---|---|
+| `/` | Home |
+| `/login`, `/signup` | Public-only authentication screens |
+| `/menu` | Authenticated game menu |
+| `/leaderboard` | Authenticated leaderboard |
+| `/game/multiplayer` | Authenticated multiplayer chess (`MultiplayerGame1`) |
+| `/profile` | Authenticated profile |
+| `/friends/invite` | Authenticated invite/friends screen |
+| `/game/matchmaking` | Authenticated matchmaking |
+| `/game/lobby` | Authenticated chess lobby |
+| `/test` | Add-friend/test screen |
+| `*` | Not-found page |
+
+[`frontend/src/App.jsx`](frontend/src/App.jsx) contains a separate `Routes` tree, but `main.jsx` does not import it. Treat it as an alternate/unused route implementation unless the entry-point wiring is changed. Similarly, [`frontend/src/context/AuthContext.jsx`](frontend/src/context/AuthContext.jsx) is not the active auth provider; the running route tree uses `store/authStore.js`.
+
+### Backend startup
+
+[`backend/server.js`](backend/server.js) imports the shared Express app and HTTP server from the Socket.IO module, loads dotenv, installs CORS, JSON/urlencoded parsing, and cookie parsing, mounts the API routers, serves `frontend/dist`, then starts listening and calls `connectDb()`.
+
+The backend defaults to port `9000` (`PORT` overrides it). The Vite dev server is configured on port `3000`, proxies `/api` to `http://localhost:8000`, and the frontend Socket.IO provider also connects to `http://localhost:8000`. These configured ports do not currently agree by default.
+
+The static frontend is served from `path.resolve()/frontend/dist`; this assumes the backend process is started with the repository root as its working directory and that the frontend has already been built into that location.
+
+### Actual layering
+
+The backend follows a lightweight route → controller → Mongoose model structure, with auth middleware applied at route declarations. There is no separate service or repository layer. The frontend is organized around route screens, reusable feature components, hooks for operations, Zustand stores for state, and utility modules. HTTP and Socket.IO are separate communication channels but share the same server process on the backend.
