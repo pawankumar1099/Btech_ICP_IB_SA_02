@@ -32,6 +32,7 @@
 6. [Functional Requirements (P0 / P1 / P2)](#6-functional-requirements-p0--p1--p2)
 7. [User Flows & Game State Transitions](#7-user-flows--game-state-transitions)
 8. [Pages & Screens](#8-pages--screens)
+9. [API Specification (REST & Socket.io)](#9-api-specification-rest--socketio)
 
 ---
 
@@ -242,5 +243,52 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | `/u/:username` | **Profile** | Rating cards per category, rating history chart, results donut, recent games table, PGN download. |
 | `/leaderboard` | **Leaderboard** | Top players per category, paginated. |
 | `/admin` | **Admin** | KPIs (online users, live games, games today), reports queue, users table with ban, void game. |
+
+---
+
+## 9. API Specification (REST & Socket.io)
+
+### API Conventions (Apply to Every Endpoint)
+- **Base URL:** `/api/v1` (JSON bodies unless uploading files via `multipart/form-data`).
+- **Auth header:** `Authorization: Bearer <accessToken>` (or `httpOnly` cookie — pick one and stay consistent).
+- **Success shape:** `{ success: true, data: ..., message?: string }`
+- **Error shape:** `{ success: false, error: { code: 'VALIDATION_ERROR', message: '...', details?: [...] } }`
+- **Status codes:** `200 OK`, `201 Created`, `400 Validation`, `401 Unauthenticated`, `403 Forbidden (wrong role)`, `404 Not found`, `409 Conflict`, `429 Too many requests`, `500 Server error`.
+- **Pagination:** List endpoints support `?page=1&limit=20&sort=-createdAt&search=...` and return `{ items, page, limit, total, totalPages }`.
+
+### REST Endpoints
+
+| Method | Endpoint | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` \| `/auth/login` | Public | Register / Login |
+| `GET` | `/auth/me` | Auth | Current user + ratings |
+| `GET` | `/games/:id` | Public | Game state (FEN, moves, clocks, players, result) |
+| `GET` | `/games/:id/pgn` | Public | PGN download |
+| `GET` | `/games/live` | Public | Live games list |
+| `POST` | `/games/ai` | Player | Create AI game `{ level, colour, timeControl }` |
+| `POST` | `/games/ai/:id/moves` | Player | Save AI-game moves (validated server-side) |
+| `POST` | `/challenges` | Player | Create friend challenge link |
+| `GET` | `/games/:id/analysis` | Player | Cached analysis or `404` |
+| `POST` | `/games/:id/analysis` | Player | Store analysis computed by worker (validated) / or enqueue server analysis |
+| `POST` | `/coach/explain` | Player | `{ gameId, ply }` → explanation text |
+| `GET` | `/users/:username` \| `/users/:username/games` | Public | Profile + match history |
+| `GET` | `/leaderboard?category=blitz` | Public | Top players |
+| `POST` | `/reports` | Player | Report a player for a game |
+| `GET` / `PATCH` | `/admin/reports` \| `/admin/users/:id` \| `/admin/games/:id/void` | Admin | Moderation (reports, ban/flag, void game & revert ratings) |
+
+### Socket.io Events
+
+| Direction | Event | Payload / Meaning |
+| :--- | :--- | :--- |
+| `C → S` | `queue:join` / `queue:leave` | `{ timeControl: "3+2", rated: true }` |
+| `S → C` | `match:found` | `{ gameId, colour, opponent: { username, rating } }` |
+| `C → S` | `game:join` | `{ gameId }` → server replies `game:state` (full snapshot) |
+| `C → S` | `game:move` | `{ gameId, uci: "e2e4", promotion?: "q", moveNo }` |
+| `S → C` | `game:moved` | `{ san, fen, clocks: { w, b }, turn, moveNo, serverTs }` |
+| `S → C` | `game:error` | `{ code: "ILLEGAL_MOVE" \| "NOT_YOUR_TURN" \| "GAME_OVER" }` |
+| `C → S` | `game:resign` \| `game:draw-offer` \| `game:draw-accept` \| `game:abort` | — |
+| `S → C` | `game:over` | `{ result: "1-0", reason: "TIMEOUT", ratingDelta: { w: 19, b: -19 } }` |
+| `S → C` | `opponent:status` | `{ connected: false, since }` (shows "opponent disconnected") |
+| `both` | `chat:message` | `{ gameId, text }` |
 
 ---
