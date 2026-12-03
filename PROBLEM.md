@@ -36,6 +36,7 @@
 10. [Database Design (MongoDB)](#10-database-design-mongodb)
 11. [Business Rules, Formulas & Edge Cases](#11-business-rules-formulas--edge-cases)
 12. [UI / UX & Design System](#12-ui--ux--design-system)
+13. [Authentication & Security](#13-authentication--security)
 
 ---
 
@@ -411,5 +412,16 @@ moveAcc = 103.1668 * exp(-0.04354 * (winBefore - winAfter)) - 3.1669   // clamp 
 - **Time is sacred:** Clocks must never jump unexpectedly; sync from server timestamps.
 - **Explain, don't just score:** The review must tell the player *why*, not only show numbers.
 - **Accessibility:** Move list readable by screen readers; colour is never the only signal for move classifications.
+
+---
+
+## 13. Authentication & Security
+
+- `bcrypt` password hashing + JWT; Socket.io handshake verifies the JWT (`io.use` middleware) and attaches `userId` to the socket.
+- Every socket handler verifies: user is a player of this game, it is their turn, and game status is `ACTIVE`.
+- Rate-limit socket events per connection (e.g., max `10` moves/s, `2` chat messages/s).
+- Never leak hidden information (e.g., internal flags) in `game:state`.
+- Chat text is escaped; profanity filter applied; mute option available.
+- `helmet`, CORS locked to frontend origin, `express-rate-limit` on `/auth/*`.
 
 ---
