@@ -29,6 +29,7 @@
 3. [Key Concepts & Glossary](#3-key-concepts--glossary)
 4. [User Roles & Permission Matrix](#4-user-roles--permission-matrix)
 5. [End-to-End Walkthrough (Demo Scenario)](#5-end-to-end-walkthrough-demo-scenario)
+6. [Functional Requirements (P0 / P1 / P2)](#6-functional-requirements-p0--p1--p2)
 
 ---
 
@@ -162,5 +163,35 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | **Riya new rating** | `1200 + 32 × (1 − 0.4145) = 1218.7 → 1219` |
 | **Kabir new rating** | `1260 + 32 × (0 − 0.5855) = 1241.3 → 1241` |
 | **Check** | Rating changes are symmetric (`±18.7`, stored as `+19` / `-19`); store exact deltas on the game document and show them on the result screen. |
+
+---
+
+## 6. Functional Requirements (P0 / P1 / P2)
+
+*`P0` = Must Have (mandatory for passing) · `P1` = Should Have (needed for high marks) · `P2` = Bonus*
+
+| ID | Requirement | Priority |
+| :--- | :--- | :---: |
+| **AUTH-1** | Signup/login/logout, JWT, protected routes; socket connections authenticated with the same JWT. | **P0** |
+| **PLAY-1** | Matchmaking for time controls (`1+0`, `3+2`, `5+0`, `10+0`); rating band `±100` widening by `50` every `10 s`. | **P0** |
+| **PLAY-2** | Server-validated moves (`chess.js` on server), promotion, castling, en passant; illegal moves rejected. | **P0** |
+| **PLAY-3** | Server-owned clocks with increment; timeout detection on the server even if the loser never sends anything. | **P0** |
+| **PLAY-4** | Game end detection: checkmate, stalemate, threefold repetition, 50-move rule, insufficient material, resign, timeout, draw agreement, abort. | **P0** |
+| **PLAY-5** | Reconnection: full state restore (FEN, move list, clocks, chat) after refresh or network drop. | **P0** |
+| **PLAY-6** | Challenge a friend via link (casual or rated), with chosen time control and colour. | **P1** |
+| **PLAY-7** | Draw offers, takeback requests (casual only), premoves. | **P2** |
+| **AI-1** | Play vs AI: Stockfish (WASM in a Web Worker) with at least 6 levels (skill level + depth/movetime). | **P0** |
+| **AI-2** | AI shows "thinking" state and never blocks the UI thread. | **P0** |
+| **RATE-1** | Elo update per time category (`bullet` / `blitz` / `rapid`) after rated games; rating history stored. | **P0** |
+| **REV-1** | Game Review: engine eval for every position, eval graph, move classification, accuracy % per side. | **P0** |
+| **REV-2** | Analysis cached per game (computed once, reused). | **P1** |
+| **COACH-1** | AI coach: explain a selected move in plain language using engine data (best move, eval before/after, PV). | **P1** |
+| **COACH-2** | Post-game summary: 3 key moments + 1 thing to practise. | **P2** |
+| **SPEC-1** | Spectate live games; live games list on home page. | **P1** |
+| **PROF-1** | Profile: ratings per category, rating graph, W/L/D, recent games, PGN export. | **P0** |
+| **CHAT-1** | In-game chat with basic profanity filter; can be disabled. | **P1** |
+| **ADM-1** | Admin: live games count, users, reports queue, ban, void game (revert ratings). | **P1** |
+| **CHEAT-1** | Basic cheat signal: flag accounts whose accuracy is `> 95%` over `5+` rated games for admin review. | **P2** |
+| **PUZ-1** | Puzzles generated from your own blunders ("find the move you missed"). | **P2** |
 
 ---
