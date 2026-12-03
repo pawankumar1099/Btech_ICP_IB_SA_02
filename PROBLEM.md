@@ -41,6 +41,7 @@
 15. [Team Division, Milestones & Vibe Coding Playbook](#15-team-division-milestones--vibe-coding-playbook)
 16. [Submission Format & Deliverables](#16-submission-format--deliverables)
 17. [Evaluation Rubric (100 Marks + Bonus)](#17-evaluation-rubric-100-marks--bonus)
+18. [Implementation Hints, Common Mistakes & FAQ](#18-implementation-hints-common-mistakes--faq)
 
 ---
 
@@ -541,3 +542,28 @@ ABORT_WINDOW_MS=20000
 | **Bonus (max +10)** | Puzzles from blunders, premoves, Redis adapter, cheat flagging, post-game summary | **+10** |
 
 ---
+
+## 18. Implementation Hints, Common Mistakes & FAQ
+
+### Three Key Hints
+1. **One function owns the truth:** Write `applyMove()` as the single way a game changes. Socket handlers, AI games, and unit tests should all call it so clocks and rules never disagree.
+2. **Store timestamps, not ticking numbers:** Don't decrement clocks every second in MongoDB. Store `timeLeft` and `lastMoveAt`; remaining time is always `timeLeft − (now − lastMoveAt)` for the side to move. Clients render ticks locally from the last server snapshot.
+3. **Engine at depth 12–14 is enough:** For Game Review, depth `12–14` per position runs in a few seconds per game in WASM. Analyse in a worker, post progress `%`, and cache the saved result.
+
+### Common Mistakes to Avoid
+- Validating moves only in the browser (anyone can emit arbitrary moves over the socket).
+- Running clocks with client `setInterval` and trusting client-reported time.
+- Running Stockfish on the main UI thread (freezes the board).
+- Updating one player's rating and crashing before the other's (missing MongoDB transaction).
+- Keeping game state only in React state (breaks on page refresh).
+- Letting the LLM "analyse" a chess position by itself without Stockfish output (causes hallucinated moves).
+
+### FAQ
+
+| Question | Answer |
+| :--- | :--- |
+| **Can we use `chess.js` and a board library?** | Yes. Rules libraries and board UI libraries are allowed; server authority, clocks, and surrounding systems are what are evaluated. |
+| **Server-side or client-side Stockfish?** | Client WASM Web Worker is fine for P0. A server worker pool is a strong P2 enhancement. |
+| **Elo or Glicko-2?** | Elo is enough. Glicko-2 is a bonus if you can explain it in the viva. |
+| **Can we deploy sockets on Vercel?** | **No** — Socket.io requires a long-running server (use Render, Railway, or Fly.io for backend; Vercel/Netlify for frontend). |
+| **How much seed data is needed?** | `6+` users across rating ranges and `20+` finished games (with PGN) so profiles and reviews have rich content immediately. |
