@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+dist-ssr/
+build/
+**/build/
+.vite/
+**/.vite/
+
+# Environment variables (keep .env.example committed)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Logs & test artifacts
+*.log
+npm-debug.log*
+coverage/
+**/coverage/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
