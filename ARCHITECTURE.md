@@ -317,3 +317,16 @@ Backend environment variables referenced in source:
 | `NODE_ENV` | Controls JWT cookie `secure` setting |
 
 `frontend/.env` and root `.env` are ignored by Git via `.gitignore`; no values are documented here. The Vite config calls `dotenv.config()` but has no explicit environment variable controlling the API proxy or Socket.IO URL.
+
+## 9. Important implementation boundaries and observed caveats
+
+These are source observations that affect how the current architecture should be understood:
+
+1. **Port alignment:** Vite proxies API traffic to port `8000`; the Socket.IO client also targets `8000`; backend startup defaults to `9000`. An environment override or external process configuration is needed for these to communicate as configured.
+2. **Alternative route/auth code:** `App.jsx` defines routes but is not mounted by `main.jsx`. The active tree is `Router.jsx` → `RootLayout.jsx`. Active authentication state is in Zustand `authStore`, not `AuthContext.jsx`.
+3. **Overlapping request implementations:** Friend and game request flows appear in both `/api/friends` and `/api/users`, and a separate notification-centric implementation is mounted at `/api/notifications`. The associated controller/model paths differ (`FriendRequest`/`Challenge` versus `Notification`).
+4. **Different game-state records:** `Games`, `ChessGame`, `GameMode`, and `GameStatus` represent completed results, richer game/history state, and save/reload state. The live multiplayer client also stores current board data in `localStorage`.
+5. **Incomplete game API handlers:** `checkGameExists` and `playedMove` in `game.controllers.js` are empty functions, although their routes are mounted.
+6. **Route duplication:** `GET /api/users/game/check` is declared twice in `user.routes.js`.
+7. **Backend package metadata:** The backend has no package manifest or lockfile in the repository root/backend directory, so backend installation and runtime versions are not reproducible from this repository alone.
+8. **Operational scope:** No deployment manifests or backend-specific test runner/configuration were present in the inspected source inventory. Frontend scripts provide build and lint commands; `src/test/` contains two JSX test/demo components rather than a configured test script.
