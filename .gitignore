@@ -18,3 +18,13 @@ build/
 **/.env.*
 !.env.example
 !**/.env.example
+
+# Logs & test artifacts
+*.log
+npm-debug.log*
+coverage/
+**/coverage/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
