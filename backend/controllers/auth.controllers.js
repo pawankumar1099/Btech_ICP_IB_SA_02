@@ -101,3 +101,18 @@ export const login = async (req, res) => {
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+export const logout = async (req, res) => {
+  try {
+    res.cookie('jwtToken', '', {
+      maxAge: 0,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    });
+    return res.status(200).json({ message: 'Logged out successfully' });
+  } catch (error) {
+    console.error('Logout error:', error.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
