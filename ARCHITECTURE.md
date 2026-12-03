@@ -479,3 +479,35 @@ This rebuild target is based on the active source tree, but parts of the source 
 | Some links use `/leaderBoard`, while the active route is `/leaderboard`; other older links point to routes not in `Router.jsx`. | Use the active route spelling and ensure all visible navigation links resolve. |
 | Board recovery uses `localStorage`; backend also defines `GameStatus` save/load endpoints. | Document and implement a single recovery precedence rule. Never silently load another player's private state. |
 | Board and results are client-driven; the server mainly relays moves and persists game summaries. | Preserve this trust boundary if doing a literal architecture clone; if adding server-authoritative validation, treat that as a deliberate behavior/security enhancement and update the contract. |
+
+## 15. Acceptance checklist for the from-scratch build
+
+### Project and routing
+
+- [ ] Frontend and backend can be installed and started independently; their package manifests and lockfiles agree.
+- [ ] The SPA loads at `/` and supports direct browser navigation/refresh on every active route.
+- [ ] Public and authenticated routes behave correctly after login, reload, and logout.
+- [ ] No visible navigation link points to a missing or mis-cased route.
+- [ ] API and Socket.IO use the same configured backend origin in development and production.
+
+### Core user journeys
+
+- [ ] A new user can sign up with username, email, password, and gender; password is hashed server-side and a settings record is created.
+- [ ] Existing user can log in, remain authenticated after reload via the HTTP-only cookie, and log out.
+- [ ] User can search/list users, send/accept/decline friend requests, view friends, and remove a friend.
+- [ ] User can create/receive a direct challenge and enter a lobby or game.
+- [ ] Two clients can join random matchmaking, receive distinct colors/opponents, and enter the same game room.
+- [ ] Both clients see a legal move update in realtime; invalid and out-of-turn moves do not update the board.
+- [ ] Reloading an active game restores the correct board/turn/history and rejoins the game room.
+- [ ] Draw/resign/checkmate outcomes are communicated, the game ends for both players, and completed-game history/statistics update.
+- [ ] Messages load from persistent room history, send successfully, and appear live to the opponent.
+- [ ] Profile history, Elo leaderboard, and board settings load from API data rather than static placeholders.
+
+### UI and quality
+
+- [ ] The landing, auth, menu, invite, lobby, multiplayer, profile, and leaderboard surfaces follow the dark ChessNerds visual system above.
+- [ ] Desktop and mobile layouts are usable; the chessboard stays square and controls remain reachable.
+- [ ] Loading, empty, validation, API error, socket disconnect/reconnect, and confirmation states are visible and recoverable.
+- [ ] Chess rule tests cover each implemented piece, path blocking, king safety, castling, promotion, and game-end detection; unsupported rules are explicitly disclosed.
+- [ ] Frontend lint/build and backend startup/API smoke checks pass.
+- [ ] No credentials, real user records, or secrets are copied into source/configuration.
