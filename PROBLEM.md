@@ -31,6 +31,7 @@
 5. [End-to-End Walkthrough (Demo Scenario)](#5-end-to-end-walkthrough-demo-scenario)
 6. [Functional Requirements (P0 / P1 / P2)](#6-functional-requirements-p0--p1--p2)
 7. [User Flows & Game State Transitions](#7-user-flows--game-state-transitions)
+8. [Pages & Screens](#8-pages--screens)
 
 ---
 
@@ -223,5 +224,23 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | `WAITING` | `ABORTED` | Player / System | No first move within `20 s`, or abort before move 2 — unrated. |
 | `ACTIVE` | `FINISHED` | System | Checkmate / stalemate / draw rule / timeout / resign / draw agreed. |
 | `FINISHED` | `VOIDED` | Admin | Cheating confirmed — rating deltas reverted. |
+
+---
+
+## 8. Pages & Screens
+
+*(Route names are suggestions, but every screen and its contents must exist.)*
+
+| Route | Page | Required Contents |
+| :--- | :--- | :--- |
+| `/` | **Home / Lobby** | Quick-pair buttons per time control, Play AI, Challenge friend, live games list, online players count, user's ratings. |
+| `/login`, `/signup` | **Auth** | Form validation, show/hide password toggle. |
+| `/game/:id` | **Game Room** | Board (drag + click moves, legal move dots, last-move highlight, check highlight), both clocks (low-time red), move list (SAN), resign/draw/abort, chat, connection indicator, result modal with rating change + rematch. |
+| `/ai` | **Play vs AI** | Level slider (`1–8` or at least 6 levels), colour selector, time control; same board; engine "thinking…" indicator; hint button (P2). |
+| `/review/:gameId` | **Game Review** | Board with navigation (`←`/`→` keys), eval bar, eval graph (click to jump), move list with classification icons, accuracy cards, "Explain this move" coach panel. |
+| `/watch/:id` | **Spectate** | Read-only board and clocks, viewers count. |
+| `/u/:username` | **Profile** | Rating cards per category, rating history chart, results donut, recent games table, PGN download. |
+| `/leaderboard` | **Leaderboard** | Top players per category, paginated. |
+| `/admin` | **Admin** | KPIs (online users, live games, games today), reports queue, users table with ban, void game. |
 
 ---
