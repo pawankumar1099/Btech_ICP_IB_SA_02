@@ -511,3 +511,19 @@ This rebuild target is based on the active source tree, but parts of the source 
 - [ ] Chess rule tests cover each implemented piece, path blocking, king safety, castling, promotion, and game-end detection; unsupported rules are explicitly disclosed.
 - [ ] Frontend lint/build and backend startup/API smoke checks pass.
 - [ ] No credentials, real user records, or secrets are copied into source/configuration.
+
+## 16. Copyable instruction for a coding agent
+
+Use the following as the task prompt when starting a clean-room implementation:
+
+```text
+Build a complete ChessNerds-style multiplayer chess web application from an empty project using this Architecture.md as the source-of-truth product and architecture specification.
+
+First read this entire document. Implement the active routes and flows, visual style, data fields, HTTP endpoints, and Socket.IO event behavior described here. Use the original project's assets if they are available in the workspace. Do not copy inactive App.jsx routing, do not invent semantics for explicitly incomplete source behaviors, and do not leave buttons as decorative controls.
+
+Build the React SPA, Express API, MongoDB persistence, and Socket.IO realtime service as a working end-to-end system. Keep API/socket configuration consistent, protect authenticated actions, hash passwords, and never expose secrets. Preserve the documented schema and response/event contracts unless this document explicitly labels the source as ambiguous or incomplete; record any deliberate choice for such cases.
+
+Work in phases: scaffold/configuration; schemas and backend; auth/routing; social features; tested chess rules; realtime matchmaking and move relay; game UI/chat/recovery; profile/leaderboard/settings; responsive visual polish. After each phase, run the smallest relevant tests/build and fix regressions before continuing.
+
+Before calling the project complete, execute every applicable item in Section 15. Report what is implemented, tests/builds run, and any remaining deviations. Do not claim exact visual or behavioral parity for a flow that was not exercised.
+```
