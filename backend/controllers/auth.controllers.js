@@ -1,0 +1,76 @@
+import bcrypt from 'bcryptjs';
+import User from '../models/user.model.js';
+import Settings from '../models/settings.model.js';
+import generateTokenAndSetCookie from '../utils/lib/generateToken.js';
+
+function sanitizeUser(userDoc) {
+  return {
+    _id: userDoc._id,
+    username: userDoc.username,
+    email: userDoc.email,
+    profileImg: userDoc.profileImg,
+    gender: userDoc.gender,
+    elo: userDoc.elo,
+    rapid: userDoc.rapid,
+    vsAI: userDoc.vsAI || { win: 0, loss: 0, draw: 0 },
+    friends: userDoc.friends,
+    createdAt: userDoc.createdAt,
+  };
+}
+
+export const signup = async (req, res) => {
+  try {
+    const { username, email, password, confirmPassword, gender } = req.body;
+
+    if (!username || !email || !password || !gender) {
+      return res.status(400).json({ error: 'All fields are required' });
+    }
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      return res.status(400).json({ error: 'Passwords do not match' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+    if (!['male', 'female', 'other'].includes(gender)) {
+      return res.status(400).json({ error: 'Invalid gender selection' });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    const existingUser = await User.findOne({
+      $or: [{ username: username.trim() }, { email: email.trim().toLowerCase() }],
+    });
+    if (existingUser) {
+      return res.status(400).json({ error: 'Username or email already exists' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const newUser = await User.create({
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
+      password: hashedPassword,
+      gender,
+      profileImg: '',
+    });
+
+    await Settings.create({
+      userId: newUser._id,
+      sound: true,
+      boardColorName: 'Classic Green',
+      lightSquareColor: '#eeeed2',
+      darkSquareColor: '#769656',
+      pieceType: 'classic',
+    });
+
+    generateTokenAndSetCookie(newUser._id, res);
+    return res.status(201).json(sanitizeUser(newUser));
+  } catch (error) {
+    console.error('Signup error:', error.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
