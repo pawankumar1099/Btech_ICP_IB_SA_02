@@ -39,6 +39,8 @@
 13. [Authentication & Security](#13-authentication--security)
 14. [Tech Stack, Suggested Folder Structure & Env Config](#14-tech-stack-suggested-folder-structure--env-config)
 15. [Team Division, Milestones & Vibe Coding Playbook](#15-team-division-milestones--vibe-coding-playbook)
+16. [Submission Format & Deliverables](#16-submission-format--deliverables)
+17. [Evaluation Rubric (100 Marks + Bonus)](#17-evaluation-rubric-100-marks--bonus)
 
 ---
 
@@ -503,5 +505,39 @@ ABORT_WINDOW_MS=20000
 4. **Give context:** Attach relevant files and `SPEC.md`, specifying stack, conventions, and folder layout.
 5. **Review every diff:** Read, run, and test unhappy paths (wrong password, empty form, wrong role, network drop).
 6. **Commit after every working step.**
+
+---
+
+## 16. Submission Format & Deliverables
+
+| # | Deliverable | Details |
+| :-: | :--- | :--- |
+| 1 | **GitHub repository** | Public (or shared with evaluator). Default branch has final code; all team members in commit history. |
+| 2 | **README.md** | Follows required template (Team, Live Links, Tech Stack, Features checklist, Architecture, Local Setup on a fresh machine, Test Credentials, API Documentation, Known Limitations). |
+| 3 | **.env.example** | Every env var read by the app with a one-line comment; no real secrets. |
+| 4 | **Live deployment** | Frontend + backend URLs (Vercel/Netlify + Render/Railway). If impossible, flawless local setup is mandatory. |
+| 5 | **Demo video (3–5 min)** | Screen recording with voice-over covering every P0 feature end-to-end (YouTube unlisted / Google Drive). |
+| 6 | **Test credentials** | One account per role listed in `README.md` (e.g., `admin@demo.com` / `Admin@123`). |
+| 7 | **PROMPTS.md** | 10–20 most important prompts used, in order, with a one-line note on what each produced. |
+| 8 | **Two-browser demo** | In the video, play a full blitz game between two browsers including mid-game disconnect + reconnect and a timeout loss. |
+| 9 | **Anti-cheat proof** | Show an illegal move sent directly over the socket (dev tools) being rejected by the server. |
+| 10 | **Postman / socket docs** | REST collection + table of every socket event with payloads. |
+
+---
+
+## 17. Evaluation Rubric (100 Marks + Bonus)
+
+| Criterion | What Evaluators Check | Marks |
+| :--- | :--- | :---: |
+| **Real-time game engine** | Validated moves, sync between clients, all end conditions | **18** |
+| **Clocks & server authority** | Server-owned clocks, increment, timeout without client, illegal/out-of-turn rejected | **15** |
+| **Matchmaking & ratings** | Queue with widening band, Elo correct, transaction, history chart | **12** |
+| **Play vs AI** | Levels feel different, worker (no UI freeze), saved games | **10** |
+| **Game Review & coach** | Eval graph, classifications, accuracy, grounded explanations | **13** |
+| **Reconnection & spectate** | Exact restore after refresh/drop, spectators read-only | **8** |
+| **UI / UX quality** | Board feel, clocks, mobile, sounds, states | **8** |
+| **Code, deploy & docs** | Structure, socket event docs, README, live links | **8** |
+| **Viva & PROMPTS.md** | Every member can explain their part | **8** |
+| **Bonus (max +10)** | Puzzles from blunders, premoves, Redis adapter, cheat flagging, post-game summary | **+10** |
 
 ---
