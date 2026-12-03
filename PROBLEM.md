@@ -30,6 +30,7 @@
 4. [User Roles & Permission Matrix](#4-user-roles--permission-matrix)
 5. [End-to-End Walkthrough (Demo Scenario)](#5-end-to-end-walkthrough-demo-scenario)
 6. [Functional Requirements (P0 / P1 / P2)](#6-functional-requirements-p0--p1--p2)
+7. [User Flows & Game State Transitions](#7-user-flows--game-state-transitions)
 
 ---
 
@@ -193,5 +194,34 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | **ADM-1** | Admin: live games count, users, reports queue, ban, void game (revert ratings). | **P1** |
 | **CHEAT-1** | Basic cheat signal: flag accounts whose accuracy is `> 95%` over `5+` rated games for admin review. | **P2** |
 | **PUZ-1** | Puzzles generated from your own blunders ("find the move you missed"). | **P2** |
+
+---
+
+## 7. User Flows & Game State Transitions
+
+### Rated Game Flow
+1. Choose time control → Join queue
+2. Server finds opponent in rating band
+3. Game room created, colours assigned
+4. Moves: validate → update clock → broadcast
+5. Game end detected on server
+6. Ratings updated (inside a MongoDB transaction)
+7. Result screen + rematch
+8. Open Game Review
+
+### Play vs AI Flow
+1. Select AI level & colour
+2. Engine runs in Web Worker
+3. Moves validated & saved as unrated game
+4. Game Review available after game
+
+### Game Status State Machine
+
+| From | To | Who | Condition |
+| :--- | :--- | :--- | :--- |
+| `WAITING` | `ACTIVE` | System | Both players joined; White's clock starts after White's first move. |
+| `WAITING` | `ABORTED` | Player / System | No first move within `20 s`, or abort before move 2 — unrated. |
+| `ACTIVE` | `FINISHED` | System | Checkmate / stalemate / draw rule / timeout / resign / draw agreed. |
+| `FINISHED` | `VOIDED` | Admin | Cheating confirmed — rating deltas reverted. |
 
 ---
