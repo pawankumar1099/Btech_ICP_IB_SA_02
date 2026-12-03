@@ -116,3 +116,12 @@ export const logout = async (req, res) => {
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+export const getMe = async (req, res) => {
+  try {
+    return res.status(200).json(req.user);
+  } catch (error) {
+    console.error('GetMe error:', error.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
