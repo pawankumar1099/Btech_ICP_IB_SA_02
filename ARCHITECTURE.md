@@ -141,3 +141,55 @@ Chess move rules and board state are implemented on the frontend (`utils/chessLo
 ### API and event integration
 
 Feature hooks (for example `useFriend`, `useRequest`, `useMessage`, `useGame`, and `useMatchmaking`) make HTTP requests and update stores. Components subscribe to Socket.IO events through `SocketProvider` or feature-specific listeners. Some social/game request workflows exist both under `/api/friends` and `/api/users`, and notification-oriented alternatives exist under `/api/notifications`.
+
+## 5. Backend HTTP API
+
+All listed routes are mounted in `backend/server.js`. Unless otherwise noted, routes below have `protectedRoute` middleware and therefore require a valid `jwtToken` cookie.
+
+### Authentication — `/api/auth`
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/me` | Return the authenticated user |
+| POST | `/signup` | Create user/settings and issue JWT cookie |
+| POST | `/login` | Authenticate and issue JWT cookie |
+| DELETE | `/logout` | Clear JWT cookie |
+
+`/signup` and `/login` are public; `/me` is protected. Signup validates email/gender/password, hashes passwords with bcrypt, creates default settings, and returns a user summary. Login uses username/password. JWTs are signed for seven days and stored as an HTTP-only `jwtToken` cookie.
+
+### Users — `/api/users`
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/search?query=...` | Search usernames |
+| GET | `/requests` | Get friend requests |
+| POST | `/send/friend-request/:id` | Send friend request |
+| POST | `/send/accept-request/:id` | Accept friend request |
+| POST | `/send/deny-request/:id` | Decline friend request |
+| GET | `/game/get` | Get game requests |
+| POST | `/game/send/:id` | Send game request |
+| POST | `/game/accept/:id` | Accept game request |
+| POST | `/game/decline/:id` | Decline game request |
+| GET | `/get/player/:id` | Get a player by ID |
+| GET | `/profile` | Get profile and recent game history |
+| GET | `/` | List users (excluding current user) |
+| PUT | `/edit/profile` | Update profile/password |
+| GET | `/leaderboard` | Get top players and current rank |
+| POST | `/game/save` | Save completed game and update Elo/statistics |
+| POST | `/game/players/details` | Get current and opponent player details |
+| GET | `/friends` | Get populated friend list |
+| PUT | `/notifications/read` | Mark notification types as read |
+| POST | `/notification/read/:id` | Mark one notification as read |
+| POST | `/game/reconnect` | Save game state for reload recovery |
+| GET | `/game/check` | Check saved game state |
+| GET | `/gameHistory` | Return chess analytics aggregates |
+| GET | `/all` | List users without password |
+| GET | `/notifications` | List all notifications |
+| GET | `/games` | List all game history |
+| GET | `/settings` | Read current user settings |
+| POST | `/settings/change` | Update settings |
+| POST | `/game/save-status` | Upsert game state by room and color |
+| POST | `/game/load-status/:roomId` | Load saved game state |
+| GET | `/admin` | Check admin status (username-based) |
+
+The route file declares `GET /game/check` twice. User, game, notification, and social responsibilities are grouped here alongside their other dedicated route groups.
