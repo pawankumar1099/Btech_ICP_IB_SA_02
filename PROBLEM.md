@@ -34,6 +34,7 @@
 8. [Pages & Screens](#8-pages--screens)
 9. [API Specification (REST & Socket.io)](#9-api-specification-rest--socketio)
 10. [Database Design (MongoDB)](#10-database-design-mongodb)
+11. [Business Rules, Formulas & Edge Cases](#11-business-rules-formulas--edge-cases)
 
 ---
 
@@ -327,5 +328,54 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | `challenges` | `from`, `to?`, `token`, `timeControl`, `rated`, `colour`, `expiresAt` (TTL) |
 | `reports` | `reporterId`, `reportedId`, `gameId`, `reason`, `status`, `reviewedBy` |
 | `chats` | `gameId`, `messages[{ userId, text, at }]` |
+
+---
+
+## 11. Business Rules, Formulas & Edge Cases
+
+### Mathematical Formulas
+
+```text
+// Elo Rating
+expected(A) = 1 / (1 + 10 ^ ((Rb - Ra) / 400))
+newRating(A) = round(Ra + K * (score - expected(A)))   // score: 1 (win) / 0.5 (draw) / 0 (loss)
+K = 40 if gamesPlayed < 30, else 20                    // (or 32 flat — document your choice)
+
+// Clock (Server-Side)
+elapsed = now - clocks.lastMoveAt
+mover.timeLeft = mover.timeLeft - elapsed + incMs      // if (timeLeft - elapsed) <= 0 -> TIMEOUT
+clocks.lastMoveAt = now
+
+// Move Classification (eval loss from mover's point of view, in pawns)
+loss = evalBefore(best) - evalAfter(played)
+Best <= 0.05 | Excellent <= 0.2 | Good <= 0.5 | Inaccuracy <= 1.0 | Mistake <= 2.0 | Blunder > 2.0
+
+// Accuracy per Move (Lichess-style, winning-chances based)
+winPct(cp) = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)
+moveAcc = 103.1668 * exp(-0.04354 * (winBefore - winAfter)) - 3.1669   // clamp 0..100
+```
+
+### Mandatory Business Rules
+- **Server timestamps only:** The server never trusts client time (`clientTs` is ignored for deduction).
+- **Background timeout ticker:** Run a server timer per active game (or a single ticker scanning `ACTIVE` games every `250 ms`) so a player who closes the tab still loses on time.
+- **Per-game sequential processing:** Each move is processed sequentially per game (in-memory lock / async queue keyed by `gameId`) so two quick events cannot corrupt state.
+- **Stale move guard:** A move includes `moveNo`; if it doesn't match the server's expected ply, reject as stale (protects against double-sends).
+- **Atomic rating transactions:** Rating updates for both players happen in **one MongoDB transaction** together with setting the game status to `FINISHED`.
+- **Insufficient material vs timeout:** If the player with time left cannot mate (e.g., lone king), a timeout results in a **draw**, not a win.
+- **AI & Analysis rules:** AI games are always unrated. Analysis is computed once per game and cached.
+- **Grounded AI coach:** The AI coach receives only structured facts (`FEN`, played move, best move, `PV`, eval before/after). Prompt it to **never invent moves not in the PV**.
+
+### Edge Cases You Must Handle
+
+| Scenario | Expected Behaviour |
+| :--- | :--- |
+| **Both players send a move at the same time** | Only the side to move is accepted; the other gets `NOT_YOUR_TURN`. |
+| **Player refreshes mid-game** | `game:state` restores everything (board, moves, clocks, chat); clock kept running during the refresh. |
+| **Opponent disconnected > 60 s** | Show countdown; on expiry the connected player can claim the win (`P1`) or the clock simply runs out. |
+| **Same user opens the game in two tabs** | Both tabs stay in sync; moves from either tab are valid; no double-processing. |
+| **Pawn reaches last rank without promotion piece** | Reject until promotion piece provided; UI shows promotion picker. |
+| **Queue: one player waiting alone for 60 s** | Band widens to `±400`; offer "Play AI instead". |
+| **Engine analysis of a 120-move game** | Runs in a worker with progress `%`, UI stays usable during analysis, result cached. |
+| **Banned user tries to join queue** | `403` with message; socket disconnected. |
 
 ---
