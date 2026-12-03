@@ -447,3 +447,35 @@ The application is a responsive web SPA backed by a JSON HTTP API, a realtime So
 - **Typography:** bold uppercase micro-labels for game controls/settings, clear large page headings, muted helper copy.
 - **Feedback:** use toast-style success/error notifications for asynchronous actions, spinners while submitting/loading, and confirmation dialogs for logout or leaving a game.
 - **Accessibility:** semantic buttons/forms, labels associated with inputs, keyboard-operable controls and dialogs, visible focus states, and meaningful alt text for avatars/assets.
+
+## 13. Rebuild sequence for an AI coding agent
+
+Implement in dependency order; finish and verify each phase before starting the next.
+
+1. **Workspace and configuration:** create the frontend and backend package projects, wire development/build scripts, configure a single API/socket origin, environment loading, frontend aliasing, CSS/theme system, and static build serving.
+2. **Persistence and backend shell:** create MongoDB connection, all ten Mongoose models using Section 7 fields, Express middleware, auth cookie handling, protected route middleware, route modules, and typed/validated response/error shapes.
+3. **Auth and route skeleton:** create the active route hierarchy, root layout, public/private guards, auth hydration, login/signup, menu, not-found, and navigation.
+4. **Social features:** implement search, friends, request/inbox state, friend/game challenge flows, notifications and online presence. Choose a single canonical flow per behavior while retaining the documented API/event contract.
+5. **Chess domain:** implement board representation, movement validation, check detection, turn handling, castling/promotion, notation/FEN/history, player-side orientation, and focused rules tests before wiring realtime events.
+6. **Realtime and multiplayer:** authenticate/connect Socket.IO clients, track presence, join/rejoin rooms, pair matchmaking players, relay legal move updates, negotiate draw/resign/game-over, and clean room state on disconnect.
+7. **Game UI:** create matchmaking, lobby, chessboard, player information, move history, settings, chat, result dialog, mobile controls, and local recovery. Connect every interaction to its store/API/socket operation.
+8. **Profile and ranking:** persist completed results, update Elo/rapid statistics consistently, render profile history/leaderboard, and implement admin analytics only for the authorized account.
+9. **Visual matching and assets:** use existing artwork, piece sets, sounds and theme colors; tune desktop and narrow viewport layouts against each route's description above.
+10. **Verification:** run frontend lint/build, backend startup/API smoke tests with a configured database, and end-to-end flows for signup/login, friend request, matchmaking, legal move relay, reload recovery, game result persistence, and logout.
+
+## 14. Source fidelity boundaries and incomplete behavior
+
+This rebuild target is based on the active source tree, but parts of the source are prototypes rather than complete behaviors. The implementation agent must distinguish these from confirmed product behavior.
+
+| Source observation | Reconstruction instruction |
+|---|---|
+| `frontend/src/main.jsx` mounts `Router.jsx`; it does not mount `App.jsx`. | Use `Router.jsx` as the route source of truth. |
+| `AuthContext.jsx` is not mounted by the active root layout; auth lives in Zustand `authStore`. Some older/alternate components still read the context. | Use the active Zustand auth flow consistently. Note any legacy screen that needs adaptation rather than silently assuming the context is populated. |
+| `GET /api/game/:id` and `POST /api/game/:id/move` point to empty controller stubs. | Do not use these as implemented persistence contracts unless implementing them explicitly. |
+| User/social and notification controllers contain overlapping implementations using different models. | Preserve entity distinctions; select one coherent implementation for each user-facing flow and document which endpoint is canonical. |
+| The lobby's actual-exit handler is empty; rated/casual and readiness are mostly local UI state; time control is explicitly disabled. | Keep unimplemented actions visibly disabled or complete them with a defined contract; do not imply they work when they do not. |
+| The current game chat component displays hardcoded example messages and its send control is not wired there. | Treat sample text as visual placeholder, not actual server data. Implement the described persisted/realtime chat flow. |
+| The Socket.IO server has in-memory matchmaking and room tables, and some client/server event names or data shapes differ across older hooks. | Implement against one event contract derived from `backend/socket/socket.js` and the active screen/hook. Add integration tests for both sides of each event. |
+| Some links use `/leaderBoard`, while the active route is `/leaderboard`; other older links point to routes not in `Router.jsx`. | Use the active route spelling and ensure all visible navigation links resolve. |
+| Board recovery uses `localStorage`; backend also defines `GameStatus` save/load endpoints. | Document and implement a single recovery precedence rule. Never silently load another player's private state. |
+| Board and results are client-driven; the server mainly relays moves and persists game summaries. | Preserve this trust boundary if doing a literal architecture clone; if adding server-authoritative validation, treat that as a deliberate behavior/security enhancement and update the contract. |
