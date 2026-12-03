@@ -33,6 +33,7 @@
 7. [User Flows & Game State Transitions](#7-user-flows--game-state-transitions)
 8. [Pages & Screens](#8-pages--screens)
 9. [API Specification (REST & Socket.io)](#9-api-specification-rest--socketio)
+10. [Database Design (MongoDB)](#10-database-design-mongodb)
 
 ---
 
@@ -290,5 +291,41 @@ Chess.com and Lichess showcase classic full-stack engineering challenges: real-t
 | `S → C` | `game:over` | `{ result: "1-0", reason: "TIMEOUT", ratingDelta: { w: 19, b: -19 } }` |
 | `S → C` | `opponent:status` | `{ connected: false, since }` (shows "opponent disconnected") |
 | `both` | `chat:message` | `{ gameId, text }` |
+
+---
+
+## 10. Database Design (MongoDB)
+
+### `users`
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `username`, `email` | `String` | unique, indexed |
+| `passwordHash` | `String` | `bcrypt`, `select: false` |
+| `role` | `enum` | `PLAYER` \| `ADMIN` |
+| `ratings` | `Object` | `{ bullet: 1200, blitz: 1200, rapid: 1200 }` |
+| `stats` | `Object` | `{ wins, losses, draws }` per category + `vsAI` |
+| `isBanned`, `flagged` | `Boolean` | Moderation & cheat flags |
+
+### `games`
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `white`, `black` | `ObjectId → users` \| `"AI"` | AI games store `aiLevel` |
+| `timeControl` | `Object` | `{ baseMs: 180000, incMs: 2000, category: "blitz" }` |
+| `rated`, `mode` | `Boolean`, `enum` | `mode`: `MATCHMAKING` \| `CHALLENGE` \| `AI` |
+| `status` | `enum` | `WAITING` \| `ACTIVE` \| `FINISHED` \| `ABORTED` \| `VOIDED` |
+| `moves` | `[Object]` | `{ san, uci, fen, by, timeLeftMs, at }` — append only |
+| `fen`, `turn` | `String` | Current position (denormalised for fast restore) |
+| `clocks` | `Object` | `{ wMs, bMs, lastMoveAt }` — source of truth on the server |
+| `result`, `endReason` | `String`, `enum` | `1-0` \| `0-1` \| `½-½`; `CHECKMATE` \| `TIMEOUT` \| `RESIGN` \| `STALEMATE` \| `REPETITION` \| `FIFTY_MOVE` \| `INSUFFICIENT` \| `AGREEMENT` |
+| `ratingBefore`, `ratingDelta` | `Object` | `{ w, b }` — needed to revert ratings when voiding games |
+
+### Other Collections
+| Collection | Key Fields |
+| :--- | :--- |
+| `analyses` | `gameId` (unique), `depth`, `evals[{ ply, cp \| mate, bestUci, pv[] }]`, `classifications[]`, `accuracy { w, b }`, `createdAt` |
+| `ratinghistory` | `userId`, `category`, `rating`, `gameId`, `at` — for the profile rating chart |
+| `challenges` | `from`, `to?`, `token`, `timeControl`, `rated`, `colour`, `expiresAt` (TTL) |
+| `reports` | `reporterId`, `reportedId`, `gameId`, `reason`, `status`, `reviewedBy` |
+| `chats` | `gameId`, `messages[{ userId, text, at }]` |
 
 ---
