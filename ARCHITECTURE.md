@@ -216,3 +216,20 @@ The route file declares `GET /game/check` twice. User, game, notification, and s
 | POST | `/game/send/:id` | Send game request |
 | POST | `/game/accept/:id` | Accept game request |
 | POST | `/game/decline/:id` | Decline game request |
+
+### Games — `/api/game`
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/new` | Create a `ChessGame` document |
+| GET | `/players/:id` | Get current user and opponent |
+| GET | `/:id` | Game lookup route; controller is currently an empty stub |
+| POST | `/:id/move` | Move route; controller is currently an empty stub |
+| POST | `/challenge/:id` | Create a player challenge |
+
+### Game chat — `/api/game/messages`
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/:roomId` | Fetch persisted room messages |
+| POST | `/message/send/` | Persist a message in a room |
