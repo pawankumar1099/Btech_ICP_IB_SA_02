@@ -35,6 +35,7 @@
 9. [API Specification (REST & Socket.io)](#9-api-specification-rest--socketio)
 10. [Database Design (MongoDB)](#10-database-design-mongodb)
 11. [Business Rules, Formulas & Edge Cases](#11-business-rules-formulas--edge-cases)
+12. [UI / UX & Design System](#12-ui--ux--design-system)
 
 ---
 
@@ -377,5 +378,38 @@ moveAcc = 103.1668 * exp(-0.04354 * (winBefore - winAfter)) - 3.1669   // clamp 
 | **Queue: one player waiting alone for 60 s** | Band widens to `±400`; offer "Play AI instead". |
 | **Engine analysis of a 120-move game** | Runs in a worker with progress `%`, UI stays usable during analysis, result cached. |
 | **Banned user tries to join queue** | `403` with message; socket disconnected. |
+
+---
+
+## 12. UI / UX & Design System
+
+**Theme:** *Focused, wooden-modern.* Dark UI so the board pops; nothing animated near the board except the moved piece.
+
+### Colour Palette
+
+| Role | Hex | Usage |
+| :--- | :--- | :--- |
+| **Background** | `#161512` | App shell |
+| **Surface** | `#262421` | Panels, move list |
+| **Light square** | `#EEEED2` | Board |
+| **Dark square** | `#769656` | Board |
+| **Accent** | `#F5A524` | Buttons, highlights |
+| **Danger / low time** | `#E5484D` | Clock `< 10 s`, blunders |
+
+### Component & Interaction Guidelines
+
+| Element | Guideline |
+| :--- | :--- |
+| **Board** | Responsive square (min `320px`), drag & click-to-move, legal move dots, last move + check highlight, flip board, piece animation `150 ms`. |
+| **Clocks** | Large tabular digits; tenths shown under `10 s`; active clock highlighted; low-time sound (toggle). |
+| **Review** | Eval bar beside board, eval graph below, classification icons (`!!`, `!`, `?!`, `?`, `??`) with colours, keyboard navigation (`←`/`→`). |
+| **Feedback** | Sounds for move, capture, check, game end (toggle). Toasts for draw offers. Connection badge (`green` / `amber` / `red`). |
+| **Mobile** | Board full width, clocks above and below the board, move list collapsible. |
+
+### Design Principles
+- **Zero lag feeling:** Show the moved piece immediately (optimistic UI), roll back if the server rejects.
+- **Time is sacred:** Clocks must never jump unexpectedly; sync from server timestamps.
+- **Explain, don't just score:** The review must tell the player *why*, not only show numbers.
+- **Accessibility:** Move list readable by screen readers; colour is never the only signal for move classifications.
 
 ---
